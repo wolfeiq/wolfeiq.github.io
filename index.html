@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formal Systems & The Narcissistic Matrix</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,700;1,400;1,500&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0c0c0e;
+  --surface:  #111115;
+  --border:   #2a2a32;
+  --text:     #e8e4d8;
+  --muted:    #6e6a60;
+  --accent:   #c8a96e;
+  --red:      #b85050;
+  --blue:     #7090b8;
+  --green:    #6a9e7a;
+  --theorem-bg: #13131a;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 17px;
+  line-height: 1.75;
+  min-height: 100vh;
+  padding: 4rem 1.5rem 6rem;
+}
+
+/* grain overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0;
+}
+
+.page {
+  max-width: 780px;
+  margin: 0 auto;
+  position: relative; z-index: 1;
+}
+
+/* ── MASTHEAD ── */
+.masthead {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 2rem;
+  margin-bottom: 3rem;
+  opacity: 0;
+  animation: appear 0.8s 0.1s forwards;
+}
+
+.journal-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.journal-meta span { display: flex; align-items: center; gap: 0.5rem; }
+.journal-meta span::before { content: '·'; color: var(--accent); }
+
+.doc-title {
+  font-size: clamp(1.6rem, 3.5vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.6rem;
+}
+
+.doc-title em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.doc-subtitle {
+  font-size: 1rem;
+  color: var(--muted);
+  font-style: italic;
+  margin-bottom: 1.5rem;
+}
+
+.author-line {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+/* ── ABSTRACT ── */
+.abstract-block {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 1.5rem 2rem;
+  margin-bottom: 3.5rem;
+  opacity: 0;
+  animation: appear 0.8s 0.25s forwards;
+}
+
+.abstract-block .section-label {
+  margin-bottom: 0.75rem;
+}
+
+.abstract-text {
+  font-size: 0.92rem;
+  line-height: 1.85;
+  color: #c8c4b8;
+  font-style: italic;
+}
+
+/* ── SECTION LABELS ── */
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  max-width: 80px;
+}
+
+/* ── THEOREM ENTRIES ── */
+.theorem-entry {
+  margin-bottom: 4rem;
+  opacity: 0;
+  animation: appear 0.7s forwards;
+}
+.theorem-entry:nth-child(1) { animation-delay: 0.35s; }
+.theorem-entry:nth-child(2) { animation-delay: 0.5s; }
+.theorem-entry:nth-child(3) { animation-delay: 0.65s; }
+
+.theorem-number {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+
+.theorem-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1px solid var(--border);
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.th-cell {
+  padding: 1rem 1.25rem;
+}
+
+.th-cell.math-side {
+  background: var(--theorem-bg);
+  border-right: 1px solid var(--border);
+}
+
+.th-cell.psych-side {
+  background: #0f0f16;
+}
+
+.th-cell-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+.math-side .th-cell-label { color: var(--blue); }
+.psych-side .th-cell-label { color: var(--red); }
+
+.th-cell-title {
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+@media (max-width: 560px) {
+  .theorem-header { grid-template-columns: 1fr; }
+  .th-cell.math-side { border-right: none; border-bottom: 1px solid var(--border); }
+}
+
+/* THE FORMAL THEOREM BOX */
+.formal-box {
+  background: var(--theorem-bg);
+  border: 1px solid var(--border);
+  border-top: none;
+  padding: 1.25rem 1.5rem;
+}
+
+.formal-box .thm-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 0.5rem;
+}
+
+.formal-statement {
+  font-style: italic;
+  font-size: 0.93rem;
+  color: #d0ccc4;
+  line-height: 1.7;
+  padding-left: 1rem;
+  border-left: 2px solid var(--blue);
+  margin-bottom: 1rem;
+}
+
+.formal-statement.psych-statement {
+  border-left-color: var(--red);
+  color: #ccc4c4;
+}
+
+.formal-box .thm-label.psych-label { color: var(--red); }
+
+/* BODY TEXT */
+.body-text {
+  font-size: 0.93rem;
+  line-height: 1.85;
+  color: #c0bbb2;
+  margin: 1rem 0;
+  padding: 0 1.5rem;
+}
+
+/* CORRESPONDENCE TABLE */
+.correspondence {
+  border: 1px solid var(--border);
+  border-top: none;
+  overflow: hidden;
+}
+
+.corr-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #0d0d12;
+  border-bottom: 1px solid var(--border);
+}
+
+.corr-header div {
+  padding: 0.5rem 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.corr-header div:first-child {
+  color: var(--blue);
+  border-right: 1px solid var(--border);
+}
+
+.corr-header div:last-child { color: var(--red); }
+
+.corr-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid #1c1c24;
+}
+
+.corr-row:last-child { border-bottom: none; }
+
+.corr-cell {
+  padding: 0.65rem 1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #b0aca4;
+}
+
+.corr-cell:first-child {
+  border-right: 1px solid #1c1c24;
+  color: #9ab0c8;
+  font-style: italic;
+}
+
+.corr-cell:last-child {
+  color: #c8a0a0;
+}
+
+@media (max-width: 560px) {
+  .corr-row { grid-template-columns: 1fr; }
+  .corr-cell:first-child { border-right: none; border-bottom: 1px solid #1c1c24; }
+  .corr-header { grid-template-columns: 1fr; }
+  .corr-header div:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+}
+
+/* PROOF BLOCK */
+.proof-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--green);
+  padding: 1.25rem 1.5rem;
+  margin-top: 0;
+}
+
+.proof-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 0.6rem;
+}
+
+.proof-text {
+  font-size: 0.88rem;
+  color: #9aae9a;
+  line-height: 1.8;
+  font-style: italic;
+}
+
+.qed {
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: var(--green);
+  margin-left: 6px;
+  vertical-align: middle;
+  opacity: 0.7;
+}
+
+/* ── SEPARATOR ── */
+.sep {
+  text-align: center;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  margin: 2rem 0 3.5rem;
+  letter-spacing: 0.3em;
+}
+
+/* ── FOOTER ── */
+.footer {
+  border-top: 1px solid var(--border);
+  padding-top: 2rem;
+  margin-top: 4rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  opacity: 0;
+  animation: appear 0.7s 0.9s forwards;
+}
+
+.footer-right { color: var(--accent); }
+
+/* ── MATH NOTATION inline ── */
+.math {
+  font-family: 'EB Garamond', serif;
+  font-style: italic;
+  color: #a0b8d0;
+  font-size: 0.95em;
+}
+
+.mathop {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8em;
+  color: var(--blue);
+  background: #131820;
+  padding: 0.05em 0.3em;
+  border-radius: 2px;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes appear {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- MASTHEAD -->
+  <header class="masthead">
+    <div class="journal-meta">
+      <span>Journal of Theoretical Psychodynamics</span>
+      <span>Vol. I · Card 001</span>
+      <span>Formal Systems & Psychopathology</span>
+    </div>
+
+    <h1 class="doc-title">
+      <em>Undecidable Selves:</em><br>
+      Formal-Theoretic Analogues of the<br>Narcissistic Maternal System
+    </h1>
+    <p class="doc-subtitle">
+      On incompleteness, undecidability, and fixed-point pathology<br>
+      as models of enmeshed identity development
+    </p>
+    <p class="author-line">DOMAIN: Sons of Narcissistic Mothers &nbsp;·&nbsp; FRAMEWORK: Mathematical Logic &amp; Topology</p>
+  </header>
+
+  <!-- ABSTRACT -->
+  <div class="abstract-block">
+    <div class="section-label">Abstract</div>
+    <p class="abstract-text">
+      We propose that three foundational results in mathematical logic and topology — Gödel's First Incompleteness Theorem, Turing's Halting Problem, and Brouwer's Fixed-Point Theorem — serve as structurally precise analogues for the developmental phenomenology of sons raised within narcissistic maternal systems. Each theorem illuminates a distinct mechanism: the impossibility of self-validation within a closed formal system; the undecidability of escape from recursive emotional loops; and the topological inevitability of return to pathological fixed states. We argue these are not metaphors but isomorphic structural correspondences.
+    </p>
+  </div>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- THEOREM I -->
+  <!-- ═══════════════════════════════════ -->
+  <div class="section-label" style="margin-bottom:1rem; opacity:0; animation: appear 0.7s 0.35s forwards;">§1 &nbsp;First Correspondence</div>
+
+  <div class="theorem-entry">
+    <div class="theorem-number">Theorem I &nbsp;/&nbsp; Proposition 1.1</div>
+
+    <div class="theorem-header">
+      <div class="th-cell math-side">
+        <div class="th-cell-label">Mathematical Source</div>
+        <div class="th-cell-title">Gödel's First<br>Incompleteness Theorem</div>
+      </div>
+      <div class="th-cell psych-side">
+        <div class="th-cell-label">Psychodynamic Domain</div>
+        <div class="th-cell-title">Self-Worth Validation<br>Under Narcissistic Axioms</div>
+      </div>
+    </div>
+
+    <div class="formal-box">
+      <div class="thm-label">Formal Statement (Gödel, 1931)</div>
+      <div class="formal-statement">
+        Any consistent formal system <span class="math">F</span> capable of expressing elementary arithmetic contains true statements that cannot be proven within <span class="math">F</span>. Moreover, the consistency of <span class="math">F</span> cannot be proven from within <span class="math">F</span> itself.
+      </div>
+
+      <div class="thm-label psych-label">Psychodynamic Restatement</div>
+      <div class="formal-statement psych-statement">
+        Any consistent psychological system <span class="math">S</span> constructed within a narcissistic maternal framework contains true self-propositions — <em>"I have inherent worth," "My needs are valid"</em> — which cannot be proven from within the axioms <span class="math">S</span> was given. The system's own consistency (the self's coherence) cannot be verified using only the tools the system was built with.
+      </div>
+
+      <p class="body-text">
+        The narcissistic mother establishes the axiomatic base from which the child's identity is constructed. These axioms include: <em>your worth is conditional on my approval; your needs are subordinate to mine; love is transactional.</em> The son, reasoning within this system, will attempt to prove his own worth — but the system is specifically constructed so that such proofs are unprovable. Any self-affirmation that does not route through the mother's validation is treated as a malformed statement, syntactically invalid within the system.
+      </p>
+
+      <p class="body-text">
+        Crucially, Gödel shows that the <em>remedy</em> requires stepping outside the system entirely — moving to a meta-language, a stronger system. In therapeutic terms: no amount of effortful self-improvement within the narcissistic framework will produce proof of worth. The son must adopt a new formal system with different axioms.
+      </p>
+    </div>
+
+    <div class="corr-header" style="border: 1px solid var(--border); border-top: none;">
+      <div>Mathematical Construct</div>
+      <div>Psychological Parallel</div>
+    </div>
+    <div class="correspondence">
+      <div class="corr-row">
+        <div class="corr-cell">Formal system <span class="math">F</span></div>
+        <div class="corr-cell">The psychological framework instilled by the narcissistic mother</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Axioms of <span class="math">F</span></div>
+        <div class="corr-cell">Core beliefs: conditional love, worth-as-performance, self-erasure</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">True but unprovable statement</div>
+        <div class="corr-cell">"I have intrinsic value" — true, but unprovable within the received system</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Stronger meta-system needed</div>
+        <div class="corr-cell">Therapeutic re-axiomatisation; attachment to external validation sources</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Gödel sentence <span class="math">G</span> (self-referential)</div>
+        <div class="corr-cell">The son's identity itself — a self-referential loop the system cannot resolve</div>
+      </div>
+    </div>
+
+    <div class="proof-block">
+      <div class="proof-label">Clinical Corollary</div>
+      <p class="proof-text">
+        The son's perpetual self-improvement is not irrational — it is the correct behaviour of an agent trying to generate a proof. His error is not effort but axiom set. No theorem is provable from a system that excluded it by construction. Recovery does not require more proof attempts; it requires a new system. <span class="qed"></span>
+      </p>
+    </div>
+  </div>
+
+  <div class="sep">· · ·</div>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- THEOREM II -->
+  <!-- ═══════════════════════════════════ -->
+  <div class="section-label" style="margin-bottom:1rem; opacity:0; animation: appear 0.7s 0.5s forwards;">§2 &nbsp;Second Correspondence</div>
+
+  <div class="theorem-entry">
+    <div class="theorem-number">Theorem II &nbsp;/&nbsp; Proposition 2.1</div>
+
+    <div class="theorem-header">
+      <div class="th-cell math-side">
+        <div class="th-cell-label">Mathematical Source</div>
+        <div class="th-cell-title">Turing's Halting Problem<br>(Undecidability, 1936)</div>
+      </div>
+      <div class="th-cell psych-side">
+        <div class="th-cell-label">Psychodynamic Domain</div>
+        <div class="th-cell-title">Undecidability of<br>Enmeshment Termination</div>
+      </div>
+    </div>
+
+    <div class="formal-box">
+      <div class="thm-label">Formal Statement (Turing, 1936)</div>
+      <div class="formal-statement">
+        There exists no general algorithm <span class="math">H</span> that, given an arbitrary program <span class="math">P</span> and input <span class="math">I</span>, will correctly determine in finite time whether <span class="math">P(I)</span> halts or runs forever. The problem is undecidable.
+      </div>
+
+      <div class="thm-label psych-label">Psychodynamic Restatement</div>
+      <div class="formal-statement psych-statement">
+        There exists no internal decision procedure by which the son, given his current cognitive-emotional programme <span class="math">P</span> and his relationship input <span class="math">I</span>, can determine in finite deliberation whether the recursive loyalty loop with the mother will ever terminate. From within the loop, termination is undecidable.
+      </div>
+
+      <p class="body-text">
+        Turing's proof proceeds by contradiction: assume a halting oracle exists; feed it a self-referential programme that does the opposite of what the oracle predicts; derive a contradiction. The narcissistic enmeshment loop exhibits the same self-referential undecidability. When the son attempts to evaluate whether the relationship is healthy (<em>"will this ever change?"</em>), his very evaluation mechanism was shaped by the relationship he is trying to evaluate — the inspector is contaminated by the system under inspection.
+      </p>
+
+      <p class="body-text">
+        The son cannot, from inside the loop, determine whether his next boundary attempt, his next act of independence, will be the one that finally causes the loop to resolve. This is not indecisiveness — it is a provably undecidable question. The resolution, as with the halting problem, must come from outside: an external observer (therapist, partner, community) operating on a different level of the computational hierarchy.
+      </p>
+    </div>
+
+    <div class="corr-header" style="border: 1px solid var(--border); border-top: none;">
+      <div>Mathematical Construct</div>
+      <div>Psychological Parallel</div>
+    </div>
+    <div class="correspondence">
+      <div class="corr-row">
+        <div class="corr-cell">Program <span class="math">P</span></div>
+        <div class="corr-cell">The son's behavioural and emotional response patterns</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Input <span class="math">I</span></div>
+        <div class="corr-cell">The mother's behaviour, demands, emotional state</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Infinite loop</div>
+        <div class="corr-cell">Recursive appeasement-guilt-appeasement cycle with no exit condition</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">No halting oracle exists</div>
+        <div class="corr-cell">The son cannot self-determine whether the dynamic will resolve</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">External computation hierarchy</div>
+        <div class="corr-cell">Therapeutic intervention operating outside the recursive loop</div>
+      </div>
+    </div>
+
+    <div class="proof-block">
+      <div class="proof-label">Clinical Corollary</div>
+      <p class="proof-text">
+        The son's inability to "just decide" to leave the dynamic is not weakness of will. It is a consequence of computational undecidability: the problem of evaluating whether the loop terminates is formally unsolvable from within the programme's own execution. An external halt signal is not a shortcut — it is the only mathematically valid solution. <span class="qed"></span>
+      </p>
+    </div>
+  </div>
+
+  <div class="sep">· · ·</div>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- THEOREM III -->
+  <!-- ═══════════════════════════════════ -->
+  <div class="section-label" style="margin-bottom:1rem; opacity:0; animation: appear 0.7s 0.65s forwards;">§3 &nbsp;Third Correspondence</div>
+
+  <div class="theorem-entry">
+    <div class="theorem-number">Theorem III &nbsp;/&nbsp; Proposition 3.1</div>
+
+    <div class="theorem-header">
+      <div class="th-cell math-side">
+        <div class="th-cell-label">Mathematical Source</div>
+        <div class="th-cell-title">Brouwer's Fixed-Point<br>Theorem (Topology, 1910)</div>
+      </div>
+      <div class="th-cell psych-side">
+        <div class="th-cell-label">Psychodynamic Domain</div>
+        <div class="th-cell-title">The Compulsive Return:<br>Relational Repetition Compulsion</div>
+      </div>
+    </div>
+
+    <div class="formal-box">
+      <div class="thm-label">Formal Statement (Brouwer, 1910)</div>
+      <div class="formal-statement">
+        Every continuous function <span class="math">f : D<sup>n</sup> → D<sup>n</sup></span> from a closed unit ball to itself has at least one fixed point <span class="math">x*</span> such that <span class="math">f(x*) = x*</span>. No continuous self-mapping of a closed bounded convex set can be fixed-point-free.
+      </div>
+
+      <div class="thm-label psych-label">Psychodynamic Restatement</div>
+      <div class="formal-statement psych-statement">
+        Any continuous psychological transformation <span class="math">f</span> that maps the son's relational state space back into itself — that is, any pattern of relating learned entirely within the narcissistic system — must contain at least one fixed point: a relational configuration to which all trajectories eventually return.
+      </div>
+
+      <p class="body-text">
+        Brouwer's theorem applies to <em>closed</em> domains: mappings that stay within a bounded region. This is precisely the structure of learned relational patterns. The son's relational repertoire, acquired entirely from the narcissistic matrix, is a closed set. No matter how he moves within it — how many partners he chooses, how many roles he plays — if the mapping is continuous and the domain closed, there is a point he will always return to. The theorem does not care about his intentions; it is topological necessity.
+      </p>
+
+      <p class="body-text">
+        The fixed point manifests as repetition compulsion: re-entering relationships with narcissistic partners; recreating the dynamic with colleagues or friends; experiencing the same emotional deadlock regardless of context. Freud intuited this as <em>Wiederholungszwang</em>. Brouwer proves it structurally: within a closed relational topology, return is guaranteed.
+      </p>
+
+      <p class="body-text">
+        The escape condition is topological, not motivational. Brouwer's theorem applies only to mappings from a space <em>to itself</em>. If the domain is expanded — if the son is exposed to qualitatively different relational topologies — the closed-set condition breaks, and the fixed-point guarantee dissolves. The therapeutic task is not to "try harder" within the existing topology but to <em>change the space</em>.
+      </p>
+    </div>
+
+    <div class="corr-header" style="border: 1px solid var(--border); border-top: none;">
+      <div>Mathematical Construct</div>
+      <div>Psychological Parallel</div>
+    </div>
+    <div class="correspondence">
+      <div class="corr-row">
+        <div class="corr-cell">Closed ball <span class="math">D<sup>n</sup></span></div>
+        <div class="corr-cell">The bounded relational repertoire learned from the narcissistic system</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Continuous function <span class="math">f</span></div>
+        <div class="corr-cell">The son's habitual relational patterns, applied across new relationships</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Fixed point <span class="math">x*</span></div>
+        <div class="corr-cell">The recurrent relational configuration — the dynamic that always re-emerges</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Theorem's closed-set condition</div>
+        <div class="corr-cell">Restriction to the same relational topology ensures recurrence</div>
+      </div>
+      <div class="corr-row">
+        <div class="corr-cell">Expanding the domain breaks the theorem</div>
+        <div class="corr-cell">New relational models (therapy, secure attachment) dissolve the fixed-point guarantee</div>
+      </div>
+    </div>
+
+    <div class="proof-block">
+      <div class="proof-label">Clinical Corollary</div>
+      <p class="proof-text">
+        Repetition compulsion is not irrational self-destruction. It is the topologically necessary consequence of a continuous self-mapping on a closed relational domain. The son is not broken; he is obeying a theorem. The intervention is geometric: introduce a fundamentally different relational space, break the closed-set condition, and the fixed point ceases to be guaranteed. <span class="qed"></span>
+      </p>
+    </div>
+  </div>
+
+  <div class="sep">· · ·</div>
+
+  <!-- SYNTHESIS -->
+  <div class="abstract-block" style="opacity:0; animation: appear 0.7s 0.8s forwards; border-top: 2px solid var(--accent);">
+    <div class="section-label">Synthesis &nbsp;/&nbsp; §4</div>
+    <p class="abstract-text">
+      Taken together, the three theorems describe a complete structural portrait. Gödel tells us the son cannot validate himself from within the system — <em>the tools are insufficient by construction.</em> Turing tells us he cannot determine when or whether the loop ends — <em>the question is formally undecidable from inside.</em> Brouwer tells us that within his learned relational topology, he will always return — <em>return is topologically guaranteed.</em> The convergence of these results is not coincidental. They are all consequences of a single underlying structure: a closed, self-referential system with no access to its own exterior. Recovery is, in each case, a question of gaining that exterior. A new axiom set. An external halt. An expanded topology.
+    </p>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <span>Theoretical Psychodynamics · Vol. I · Card 001</span>
+    <span class="footer-right">→ Card 002: Borderline Personality Disorder ≡ Phase Transitions &amp; Critical Phenomena</span>
+  </footer>
+
+</div>
+</body>
+</html>
